@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:adidaru/menu.dart';
+import 'package:adidaru/screens/menu.dart';
 
 void main() {
   runApp(const MyApp());
@@ -15,8 +15,8 @@ class MyApp extends StatelessWidget {
       title: 'Flutter Demo',
       theme: ThemeData(
         colorScheme: ColorScheme.fromSwatch(
-          primarySwatch: Colors.blue,
-        ).copyWith(secondary: Colors.blueAccent[400]),
+          primarySwatch: Colors.green,
+        ).copyWith(secondary: Colors.greenAccent[400]),
       ),
       home: MyHomePage(),
     );

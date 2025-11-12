@@ -1,4 +1,10 @@
-## Tugas 7
+Nama : Muhamad Hakim Nizami
+
+Kelas : E
+
+NPM : 2406399485
+
+# Tugas 7
 
 ### 1. Jelaskan apa itu widget tree pada Flutter dan bagaimana hubungan parent-child (induk-anak) bekerja antar widget.
 
@@ -43,3 +49,252 @@ Di dalam metode build, **context** adalah parameter yang diterima dari framework
 **Hot Reload** adalah fitur yang meng-_inject_ file source code yang telah diperbarui ke dalam _Dart Virtual Machine (VM)_ yang sedang berjalan.
 
 **Hot Restart** memuat ulang semua kode untuk aplikasi dan merestart _Dart VM_.
+
+# Tugas 8
+
+### 1. Jelaskan perbedaan antara `Navigator.push()` dan `Navigator.pushReplacement()` pada Flutter. Dalam kasus apa sebaiknya masing-masing digunakan pada aplikasi Football Shop (Adidaru) kamu?
+
+- `Navigator.push(route)`: menumpuk halaman baru di atas stack. Tombol back akan kembali ke halaman sebelumnya.
+- `Navigator.pushReplacement(route)`: mengganti halaman saat ini dengan halaman baru. Halaman lama dikeluarkan dari stack, tombol back tidak kembali ke halaman lama.
+
+Contoh penggunaan yang sesuai untuk aplikasi Adidaru:
+
+`push()`:
+
+- Di `left_drawer.dart`, saat menekan menu "Home" atau "Tambah Produk", aplikasi menggunakan `Navigator.push()` untuk berpindah halaman. Ini adalah pilihan yang tepat karena pengguna mungkin ingin kembali ke halaman sebelumnya dengan mudah menggunakan tombol kembali.
+
+`pushReplacement()`:
+
+- Di `left_drawer.dart`, saat menekan menu "Lihat Produk", aplikasi menggunakan `Navigator.pushReplacement()`. Ini cocok jika halaman "Lihat Produk" dianggap sebagai salah satu halaman utama, sehingga tumpukan navigasi tetap bersih dan tidak menumpuk halaman yang sama berulang kali.
+- Skenario lain adalah setelah **login berhasil**, pengguna diarahkan ke halaman utama, dan tidak seharusnya bisa kembali ke halaman login dengan menekan tombol kembali.
+
+### 2. Bagaimana kamu memanfaatkan hierarchy widget seperti `Scaffold`, `AppBar`, dan `Drawer` untuk membangun struktur halaman yang konsisten di seluruh aplikasi?
+
+- Buat widget layout dasar yang membungkus Scaffold agar AppBar dan Drawer konsisten.
+- Tiap halaman tinggal menyuplai title dan body.
+
+Contoh Scaffold yang reusable:
+
+```dart
+class AppScaffold extends StatelessWidget {
+  final String title;
+  final Widget body;
+  final List<Widget>? actions;
+  const AppScaffold({super.key, required this.title, required this.body, this.actions});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
+      ),
+      drawer: const LeftDrawer(), // menu global
+      body: SafeArea(child: body),
+    );
+  }
+}
+
+// Pemakaian di halaman:
+class HomePage extends StatelessWidget {
+  const HomePage({super.key});
+  @override
+  Widget build(BuildContext context) {
+    return AppScaffold(
+      title: 'Football Shop',
+      body: Padding(
+        padding: const EdgeInsets.all(16),
+        child: /* konten home */,
+      ),
+    );
+  }
+}
+```
+
+### 3. Dalam konteks desain antarmuka, apa kelebihan menggunakan layout widget seperti `Padding`, `SingleChildScrollView`, dan `ListView` saat menampilkan elemen-elemen form? Berikan contoh penggunaannya dari aplikasi kamu.
+
+`Padding`
+
+- Memberi ruang napas antar elemen serta keterbacaan & aksesibilitas lebih baik.
+- Mencegah widget yang "nempel" ke tepi layar.
+
+`SingleChildScrollView`
+
+- Mengatasi overflow saat keyboard muncul atau di layar kecil.
+- Cocok untuk form pendek-sedang yang tidak butuh item builder.
+
+`ListView`
+
+- Scroll efisien untuk list field yang bisa panjang/berdinamis.
+- Mendukung separatorBuilder / ListView.separated untuk jarak konsisten
+
+Contoh penggunaan pada `add_product.dart`:
+
+```dart
+    ...
+
+body: Form(
+        key: _formKey,
+        child: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // === Thumbnail ===
+              Padding(
+                padding: const EdgeInsets.all(8.0),
+                child: TextFormField(
+                  decoration: InputDecoration(
+                    hintText: "URL Thumbnail (opsional)",
+                    labelText: "URL Thumbnail",
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(5.0),
+                    ),
+                  ),
+                  onChanged: (String? value) {
+                    setState(() {
+                      _thumbnail = value!;
+                    });
+                  },
+                ),
+              ),
+
+              // === Name ===
+              Padding(
+                padding: const EdgeInsets.all(8.0),
+                child: TextFormField(
+                  decoration: InputDecoration(
+                    hintText: "Nama Produk",
+                    labelText: "Nama Produk",
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(5.0),
+                    ),
+                  ),
+                  onChanged: (String? value) {
+                    setState(() {
+                      _name = value!;
+                    });
+                  },
+                  validator: (String? value) {
+                    if (value == null || value.isEmpty) {
+                      return "Nama produk tidak boleh kosong!";
+                    }
+                    return null;
+                  },
+                ),
+              ),
+
+              // === Price ===
+              Padding(
+                padding: const EdgeInsets.all(8.0),
+                child: TextFormField(
+                  decoration: InputDecoration(
+                    hintText: "Harga Produk",
+                    labelText: "Harga Produk",
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(5.0),
+                    ),
+                  ),
+                  onChanged: (String? value) {
+                    setState(() {
+                      _price = int.tryParse(value!) ?? 0;
+                    });
+                  },
+                  validator: (String? value) {
+                    if (value == null || value.isEmpty) {
+                      return "Harga produk tidak boleh kosong!";
+                    }
+                    final int? price = int.tryParse(value);
+                    if (price == null) {
+                      return "Masukkan angka yang valid!";
+                    }
+                    if (price < 0) {
+                      return "Harga produk tidak boleh negatif!";
+                    }
+                    return null;
+                  },
+                ),
+              ),
+
+              // === Description ===
+              Padding(
+                padding: const EdgeInsets.all(8.0),
+                child: TextFormField(
+                  maxLines: 5,
+                  decoration: InputDecoration(
+                    hintText: "Deskripsi Produk",
+                    labelText: "Deskripsi Produk",
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(5.0),
+                    ),
+                  ),
+                  onChanged: (String? value) {
+                    setState(() {
+                      _description = value!;
+                    });
+                  },
+                  validator: (String? value) {
+                    if (value == null || value.isEmpty) {
+                      return "Deskripsi produk tidak boleh kosong!";
+                    }
+                    return null;
+                  },
+                ),
+              ),
+
+              // === Category ===
+              Padding(
+                padding: const EdgeInsets.all(8.0),
+                child: DropdownButtonFormField<String>(
+                  decoration: InputDecoration(
+                    labelText: "Kategori",
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(5.0),
+                    ),
+                  ),
+                  value: _category,
+                  items: _categories
+                      .map(
+                        (cat) => DropdownMenuItem(
+                          value: cat,
+                          child: Text(cat[0].toUpperCase() + cat.substring(1)),
+                        ),
+                      )
+                      .toList(),
+                  onChanged: (String? newValue) {
+                    setState(() {
+                      _category = newValue!;
+                    });
+                  },
+                ),
+              ),
+
+    ...
+```
+
+.
+
+### 4. Bagaimana kamu menyesuaikan warna tema agar aplikasi Football Shop (Adidaru) memiliki identitas visual yang konsisten dengan brand toko?
+
+- Tentukan palet brand: misal
+
+  - Primary: #0B57D0 (biru Adidaru)
+  - Secondary: #00A67E (aksen hijau)
+  - Neutral/dark: #1B1B1F
+  - Error: #BA1A1A
+
+- Terapkan di `ThemeData` / `ColorScheme` aplikasi. Ini adalah contoh konkret dari `main.dart`:
+
+```dart
+// In main.dart
+MaterialApp(
+      title: 'Flutter Demo',
+      theme: ThemeData(
+        colorScheme: ColorScheme.fromSwatch(
+          primarySwatch: Colors.green,
+        ).copyWith(secondary: Colors.greenAccent[400]),
+      ),
+      home: MyHomePage(),
+    );
+```
+
+- Konsistenkan komponen: `AppBarTheme`, `InputDecorationTheme`, `ButtonTheme`/`FilledButtonTheme`, `CardTheme`.
+- Gunakan `Theme.of(context)` agar semua halaman otomatis mengikuti.
