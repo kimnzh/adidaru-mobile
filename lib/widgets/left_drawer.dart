@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:adidaru/screens/menu.dart';
 import 'package:adidaru/screens/add_product.dart';
+import 'package:adidaru/screens/product_entry_list.dart';
 
 class LeftDrawer extends StatelessWidget {
   const LeftDrawer({super.key});
@@ -64,7 +65,9 @@ class LeftDrawer extends StatelessWidget {
             onTap: () {
               Navigator.pushReplacement(
                 context,
-                MaterialPageRoute(builder: (context) => Placeholder()),
+                MaterialPageRoute(
+                  builder: (context) => const ProductEntryListPage(),
+                ),
               );
             },
           ),

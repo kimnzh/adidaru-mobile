@@ -298,3 +298,65 @@ MaterialApp(
 
 - Konsistenkan komponen: `AppBarTheme`, `InputDecorationTheme`, `ButtonTheme`/`FilledButtonTheme`, `CardTheme`.
 - Gunakan `Theme.of(context)` agar semua halaman otomatis mengikuti.
+
+# Tugas 9
+
+### 1. Jelaskan mengapa kita perlu membuat model Dart saat mengambil/mengirim data JSON? Apa konsekuensinya jika langsung memetakan `Map<String, dynamic>` tanpa model (terkait validasi tipe, null-safety, maintainability)?
+
+Membuat model Dart memberikan struktur dan keamanan tipe (_type-safety_) pada data JSON yang diterima. Tanpa model, kita hanya bekerja dengan `Map<String, dynamic>` yang rentan terhadap kesalahan.
+
+- **Validasi Tipe**: Dengan model, Dart akan memastikan tipe data sesuai saat kompilasi (misalnya, `int` tidak akan tertukar dengan `String`). Jika hanya menggunakan `Map`, kesalahan tipe baru akan ketahuan saat _runtime_ dan bisa menyebabkan aplikasi _crash_.
+- **Null-Safety**: Model memungkinkan kita mendefinisikan dengan jelas field mana yang boleh `null` dan mana yang tidak. Ini mencegah kesalahan `NullPointerException` yang sering terjadi jika kita lupa memeriksa apakah sebuah _key_ ada di dalam `Map`.
+- **Maintainability**: Kode menjadi lebih mudah dibaca, dipelihara, dan di-refactor. Mengakses `product.name` jauh lebih jelas daripada `data['name']`. Jika ada perubahan pada struktur JSON, kita hanya perlu mengubah model, dan Dart akan menunjukkan semua bagian kode yang perlu disesuaikan.
+
+### 2. Apa fungsi package http dan CookieRequest dalam tugas ini? Jelaskan perbedaan peran http vs CookieRequest.
+
+- **`http` package**: Ini adalah pustaka dasar untuk melakukan komunikasi jaringan di Flutter, seperti mengirim permintaan `GET`, `POST`, dan lainnya ke server. `http` adalah fondasi untuk semua interaksi dengan API.
+- **`CookieRequest`**: Ini adalah kelas _wrapper_ yang dibangun di atas `http` untuk mengelola _cookie_ secara otomatis. Peran utamanya adalah menyimpan _cookie_ sesi yang diterima dari server (misalnya, setelah login) dan melampirkannya kembali pada setiap permintaan berikutnya. Tanpa ini, setiap permintaan akan dianggap sebagai pengguna anonim karena server tidak dapat mengidentifikasi sesi login.
+
+### 3. Jelaskan mengapa instance CookieRequest perlu untuk dibagikan ke semua komponen di aplikasi Flutter.
+
+_Instance_ `CookieRequest` harus dibagikan ke seluruh komponen aplikasi untuk menjaga konsistensi sesi autentikasi. Objek inilah yang menyimpan "kunci" (cookie) sesi setelah pengguna berhasil login. Jika setiap halaman membuat _instance_ `CookieRequest`-nya sendiri, maka hanya halaman login yang akan terautentikasi, sementara halaman lain tidak akan dikenali oleh server. Dengan membagikan satu _instance_ yang sama (misalnya, menggunakan `Provider`), semua bagian aplikasi dapat melakukan permintaan ke server sebagai pengguna yang sudah login.
+
+### 4. Jelaskan konfigurasi konektivitas yang diperlukan agar Flutter dapat berkomunikasi dengan Django. Mengapa kita perlu menambahkan 10.0.2.2 pada ALLOWED_HOSTS, mengaktifkan CORS dan pengaturan SameSite/cookie, dan menambahkan izin akses internet di Android? Apa yang akan terjadi jika konfigurasi tersebut tidak dilakukan dengan benar?
+
+- **`10.0.2.2` di `ALLOWED_HOSTS`**: Alamat IP `10.0.2.2` adalah alamat khusus yang digunakan oleh emulator Android untuk merujuk ke `localhost` (127.0.0.1) dari mesin _host_ (komputer kita). Ini diperlukan agar aplikasi Flutter yang berjalan di emulator dapat menemukan server Django yang berjalan di komputer.
+- **CORS (`Cross-Origin Resource Sharing`)**: Pengaturan ini wajib diaktifkan di Django agar server mengizinkan permintaan yang datang dari "origin" (domain/alamat) yang berbeda, dalam hal ini dari aplikasi Flutter. Tanpa ini, _browser_ atau aplikasi akan memblokir permintaan karena alasan keamanan.
+- **`SameSite` Cookie**: Atribut `SameSite='None'` pada _cookie_ diperlukan agar _cookie_ dapat dikirimkan dalam permintaan lintas-situs (seperti dari Flutter ke Django). Ini penting untuk menjaga sesi login tetap aktif.
+- **Izin Internet di Android**: Aplikasi Android secara _default_ tidak diizinkan mengakses internet. Izin `android.permission.INTERNET` harus ditambahkan di `AndroidManifest.xml` agar aplikasi Flutter bisa melakukan panggilan jaringan ke server Django.
+
+Jika salah satu konfigurasi ini tidak benar, aplikasi akan gagal berkomunikasi dengan server, yang menyebabkan fitur seperti login, register, dan pengambilan data tidak akan berfungsi sama sekali.
+
+### 5. Jelaskan mekanisme pengiriman data mulai dari input hingga dapat ditampilkan pada Flutter.
+
+1.  **Input Pengguna**: Pengguna mengisi _form_ tambah produk di aplikasi Flutter. Data seperti nama, harga, dan deskripsi disimpan dalam _state_ halaman.
+2.  **Validasi**: Saat tombol "Simpan" ditekan, Flutter memvalidasi input (misalnya, harga tidak boleh kosong dan harus angka).
+3.  **Serialisasi Data**: Data dari _form_ diubah menjadi format JSON (sebuah `Map<String, String>`).
+4.  **Permintaan HTTP POST**: Menggunakan `CookieRequest`, aplikasi mengirimkan data JSON tersebut ke _endpoint_ API Django (misalnya, `/create-flutter/`) melalui permintaan `POST`. _Cookie_ sesi ikut terkirim dalam _header_ untuk autentikasi.
+5.  **Proses di Django**: Django menerima data, memvalidasinya, dan membuat objek produk baru untuk disimpan di _database_.
+6.  **Respon dari Django**: Django mengirimkan respon JSON yang berisi status keberhasilan (misalnya, `{"status": "success"}`).
+7.  **Tampilan di Flutter**: Flutter menerima respon, menampilkan notifikasi (_snackbar_) bahwa produk berhasil disimpan, lalu mengarahkan pengguna kembali ke halaman daftar produk. Data produk yang baru ditambahkan akan muncul setelah halaman tersebut me-_refresh_ datanya dari server.
+
+### 6. Jelaskan mekanisme autentikasi dari login, register, hingga logout. Mulai dari input data akun pada Flutter ke Django hingga selesainya proses autentikasi oleh Django dan tampilnya menu pada Flutter.
+
+1.  **Input Login/Register**: Pengguna memasukkan _username_ dan _password_ di halaman login atau register pada aplikasi Flutter.
+2.  **Kirim ke Django**: Data dikirim sebagai JSON melalui permintaan `POST` ke _endpoint_ Django yang sesuai (`/login/` atau `/register/`).
+3.  **Proses Autentikasi di Django**:
+    - Untuk **login**, Django memeriksa apakah _username_ dan _password_ cocok dengan data di _database_. Jika cocok, Django akan membuat sesi baru untuk pengguna tersebut.
+    - Untuk **register**, Django membuat akun pengguna baru jika _username_ belum ada dan _password_ valid.
+4.  **Django Mengirim Cookie**: Setelah login atau register berhasil, Django mengirimkan respon JSON berisi status sukses dan menyertakan `Set-Cookie` di _header_ respon. _Cookie_ ini berisi `sessionid`.
+5.  **Simpan Cookie di Flutter**: `CookieRequest` secara otomatis menangkap dan menyimpan `sessionid` dari respon tersebut.
+6.  **Navigasi ke Menu**: Flutter memeriksa status sukses dari respon JSON. Jika berhasil, aplikasi akan mengarahkan pengguna ke halaman menu utama (`MyHomePage`).
+7.  **Permintaan Terautentikasi**: Sejak saat itu, setiap permintaan yang dibuat menggunakan _instance_ `CookieRequest` yang sama akan secara otomatis menyertakan `sessionid`, sehingga Django mengenali pengguna sebagai yang sudah login.
+8.  **Logout**: Saat pengguna menekan tombol logout, Flutter mengirim permintaan ke _endpoint_ `/logout/`. Django akan menghapus sesi pengguna dari _database_-nya, membuat `sessionid` yang disimpan di Flutter tidak valid lagi. Flutter kemudian mengarahkan pengguna kembali ke halaman login.
+
+### 7. Jelaskan bagaimana cara kamu mengimplementasikan checklist di atas secara step-by-step! (bukan hanya sekadar mengikuti tutorial).
+
+1.  **Struktur Proyek**: Pertama, saya merapikan struktur proyek dengan membuat direktori untuk `screens`, `widgets`, dan `models` agar kode lebih terorganisir.
+2.  **Model Produk**: Saya membuat file `product.dart` yang berisi kelas `Product`. Kelas ini memiliki _factory constructor_ `fromJson` untuk mengubah data JSON dari Django menjadi objek Dart yang _type-safe_.
+3.  **Konektivitas Awal**: Saya menambahkan _package_ `http` dan `provider` ke `pubspec.yaml`. Kemudian, saya membuat kelas `CookieRequest` untuk mengelola sesi dan menyediakannya ke seluruh aplikasi menggunakan `ChangeNotifierProvider` di `main.dart`.
+4.  **Halaman Login & Register**: Saya membuat UI untuk halaman login dan register. Logika untuk mengirim data ke Django saya letakkan di dalam _event handler_ tombol (`onPressed`). Saya pastikan untuk menggunakan `CookieRequest` yang didapat dari `Provider` untuk melakukan permintaan `POST`.
+5.  **Halaman Daftar Produk**: Saya membuat halaman `ProductListPage` yang melakukan permintaan `GET` ke Django untuk mengambil daftar produk. Data JSON yang diterima diubah menjadi `List<Product>` menggunakan model yang sudah dibuat, lalu ditampilkan menggunakan `FutureBuilder` dan `ListView.builder`.
+6.  **Form Tambah Produk**: Saya membuat halaman `AddProductPage` dengan sebuah `Form` dan beberapa `TextFormField`. Saat tombol "Simpan" ditekan, data dari _form_ dikirim sebagai `POST` request ke _endpoint_ Django. Setelah berhasil, saya menampilkan `SnackBar` dan kembali ke halaman sebelumnya.
+7.  **Drawer dan Navigasi**: Saya membuat `LeftDrawer` sebagai _widget_ terpisah yang berisi menu navigasi, termasuk tombol "Logout". Tombol logout ini memanggil fungsi yang mengirim permintaan ke _endpoint_ logout di Django dan kemudian mengarahkan pengguna kembali ke halaman login.
+8.  **Detail Produk**: Terakhir, saya membuat halaman `ProductDetailPage` yang menerima objek `Product` dan menampilkannya secara detail. Ini memastikan data yang ditampilkan konsisten karena berasal dari model yang sama.
