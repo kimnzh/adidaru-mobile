@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:adidaru/screens/menu.dart';
 import 'package:adidaru/screens/add_product.dart';
 import 'package:adidaru/screens/product_entry_list.dart';
+import 'package:adidaru/screens/match_entry_list.dart';
 
 class LeftDrawer extends StatelessWidget {
   const LeftDrawer({super.key});
@@ -67,6 +68,32 @@ class LeftDrawer extends StatelessWidget {
                 context,
                 MaterialPageRoute(
                   builder: (context) => const ProductEntryListPage(),
+                ),
+              );
+            },
+          ),
+          ListTile(
+            leading: const Icon(Icons.all_inbox),
+            title: const Text('Lihat Semua Produk'),
+            // Bagian redirection ke SeeAllProductsPage (Placeholder untuk sekarang)
+            onTap: () {
+              Navigator.pushReplacement(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const ProductEntryListPage(),
+                ),
+              );
+            },
+          ),
+          ListTile(
+            leading: const Icon(Icons.all_inbox),
+            title: const Text('Lihat Semua Pertandingan'),
+            // Bagian redirection ke SeeAllMatchesPage (Placeholder untuk sekarang)
+            onTap: () {
+              Navigator.pushReplacement(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const MatchEntryListPage(),
                 ),
               );
             },
